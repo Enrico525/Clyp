@@ -47,12 +47,24 @@
 
 Fora do alcance: HunyuanVideo, Wan 14B sem quantização pesada, LLMs > 14B.
 
+## Decisões técnicas aprovadas
+
+- **App desktop, não site (2026-12-01):** Electron + Next.js (export estático) + backend FastAPI empacotado com PyInstaller como sidecar. Instalador `.exe` via electron-builder. Motivo: instalar em outro computador. Electron escolhido em vez de Tauri (exige Rust/MSVC) e pywebview (sem auto-update).
+- **Computador de destino sem GPU NVIDIA:** o app detecta o hardware e ativa perfis (GPU ≥ 12 GB / somente CPU). Sem GPU, imagem e vídeo usam motores remotos (outro PC na rede) ou APIs externas.
+- **Supabase na nuvem:** necessário para a mesma conta funcionar em vários computadores.
+- **Motores de IA em Docker nos dois PCs:** um `docker-compose.yml` com dois perfis:
+  - `gpu` (PC com RTX 3060): Ollama + ComfyUI com GPU (WSL2 + NVIDIA Container Toolkit), expostos na rede local.
+  - `cpu` (PC sem NVIDIA): Ollama na CPU com modelo pequeno (ex.: `qwen3:4b`) para roteiro e planejamento offline. Imagem e vídeo continuam vindo do PC com GPU ou de APIs externas — Docker não substitui a GPU.
+  - **Os containers sobem automaticamente pelo app:** o `docker-compose.yml` vai embutido no instalador. Ao abrir, o Clyp detecta o hardware, escolhe o perfil (`gpu`/`cpu`) e roda `docker compose -p clyp --profile <perfil> up -d`, mostrando o progresso (o primeiro download de imagens leva alguns minutos).
+  - **Docker Desktop não vai dentro do instalador:** precisa de admin, WSL2 e às vezes reiniciar o PC. Se não estiver instalado, o Clyp mostra uma tela de configuração com o botão "Instalar Docker" (`winget install Docker.DockerDesktop`, com confirmação do usuário) e retoma depois.
+  - Licença do Docker Desktop: gratuita para uso pessoal e empresas pequenas; empresas maiores precisam de assinatura.
+
 ## Decisões técnicas (propostas, aguardando aprovação)
 
 1. **Fila de jobs:** tabela `jobs` no Postgres + 1 worker com semáforo de GPU. Evita Redis no Windows; uma GPU não se beneficia de paralelismo.
 2. **VRAM em série:** descarregar Ollama (`keep_alive: 0`) antes do ComfyUI e liberar ComfyUI (`/free`) depois.
-3. **Supabase na nuvem** para Auth + Postgres; arquivos de mídia sempre locais em `storage/`.
-4. **Instalação:** Ollama e FFmpeg via `winget`; ComfyUI portable na Fase 3. Nenhum modelo baixado automaticamente.
+3. **Arquivos de mídia** sempre locais na pasta configurável do app.
+4. **Instalação:** FFmpeg embutido no instalador do Clyp; Ollama e ComfyUI via Docker (perfil `gpu` ou `cpu`). Nenhum modelo baixado automaticamente.
 5. **Progresso em tempo real:** SSE do FastAPI.
 6. **Segurança:** backend valida JWT do Supabase; service-role e chaves de API só no backend.
 7. **Escopo:** o README anterior (ClipForge — cortes de vídeos longos) foi substituído pelo escopo completo do Clyp; cortes verticais viram um modo dentro de "edição de vídeo existente".
@@ -64,7 +76,7 @@ Fora do alcance: HunyuanVideo, Wan 14B sem quantização pesada, LLMs > 14B.
 
 ## Próximos passos
 
-1. Aprovar as decisões acima.
-2. Instalar Ollama e FFmpeg.
+1. Aprovar as decisões propostas.
+2. Verificar Docker Desktop + WSL2 + acesso à GPU neste PC (`docker run --gpus all ... nvidia-smi`) e Docker Desktop no PC sem GPU.
 3. Criar projeto no Supabase e preencher `.env`.
 4. Implementar Fase 1.

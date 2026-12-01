@@ -1,6 +1,6 @@
 # Clyp — AI Video Creation Studio
 
-Plataforma web local de produção audiovisual com inteligência artificial. O Clyp leva uma ideia, roteiro, imagem, áudio ou vídeo existente até um vídeo finalizado: planejamento, roteiro, geração de cenas, narração/dublagem, legendas, edição, montagem e renderização.
+Aplicativo desktop (Windows, instalador `.exe`) de produção audiovisual com inteligência artificial. O Clyp leva uma ideia, roteiro, imagem, áudio ou vídeo existente até um vídeo finalizado: planejamento, roteiro, geração de cenas, narração/dublagem, legendas, edição, montagem e renderização.
 
 > **Status:** 🚧 Em desenvolvimento — análise do ambiente concluída, Fase 1 (Fundação) não iniciada. Detalhes em [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -15,49 +15,59 @@ Plataforma web local de produção audiovisual com inteligência artificial. O C
 ## Arquitetura
 
 ```
-Next.js (3000) ──JWT Supabase──▶ FastAPI (8000) ──▶ Worker de jobs (1 GPU, execução em série)
-                                     ├── Supabase (Auth + Postgres): projetos, jobs, logs, settings
-                                     ├── storage/ local: vídeos, áudios, imagens (não vai para o Supabase)
-                                     └── AI Provider ──▶ Ollama · Claude · OpenAI · ComfyUI · Whisper · TTS · FFmpeg
+┌──────────────── Clyp.exe (Electron) ────────────────┐
+│  Interface: Next.js (export estático) + Tailwind     │
+│        │ HTTP/SSE em 127.0.0.1 (porta dinâmica)      │
+│  Backend: FastAPI empacotado (PyInstaller, sidecar)  │
+│        ├── Worker de jobs (execução em série na GPU) │
+│        └── AI Provider                               │
+└────────┼────────────────────────────────────────────┘
+         ├── Supabase (nuvem): Auth + Postgres — mesma conta em qualquer computador
+         ├── Pasta local de mídia (configurável): vídeos, áudios, imagens
+         └── Motores: Ollama · ComfyUI · Whisper · TTS · FFmpeg
+                      (locais, em outro PC da rede, ou APIs externas)
 ```
 
 | Camada | Tecnologia |
 |---|---|
-| Frontend | Next.js, TypeScript, Tailwind CSS (tema escuro) |
-| Backend | Python, FastAPI, API REST, fila de jobs em Postgres + worker |
+| Shell desktop | Electron + electron-builder (instalador NSIS, auto-update) |
+| Interface | Next.js (`output: 'export'`), TypeScript, Tailwind CSS, tema escuro |
+| Backend | Python, FastAPI, fila de jobs em Postgres + worker |
 | Banco / Auth | Supabase (Auth + PostgreSQL) |
 | IA | Camada AI Provider independente de fornecedor |
-| Mídia | FFmpeg (NVENC) |
+| Mídia | FFmpeg (NVENC quando houver GPU NVIDIA; CPU caso contrário) |
 
-Chaves de API ficam apenas no backend (`.env`). O frontend usa somente a anon key do Supabase.
+O Electron inicia o backend Python ao abrir e o encerra ao fechar. Chaves de API ficam só no backend; a interface usa apenas a anon key do Supabase.
 
-## Serviços locais
+## Perfis de hardware
 
-| Serviço | Endereço |
-|---|---|
-| Frontend | http://localhost:3000 |
-| Backend | http://localhost:8000 |
-| Ollama | http://localhost:11434 |
-| ComfyUI | http://localhost:8188 |
+O Clyp detecta o hardware ao abrir e ativa apenas o que a máquina suporta:
+
+| Perfil | Exemplo | Local | Remoto / API |
+|---|---|---|---|
+| **GPU ≥ 12 GB** | RTX 3060 12 GB | LLM, imagem, vídeo, Whisper, TTS, FFmpeg NVENC | opcional |
+| **Somente CPU** | PC sem NVIDIA | LLM pequeno, Whisper, TTS (Piper/Kokoro), FFmpeg | imagem e vídeo: ComfyUI/Ollama de outro PC na rede ou APIs externas |
+
+Os motores rodam em Docker: ao abrir, o Clyp escolhe o perfil (`gpu` ou `cpu`) e sobe os containers sozinho; se o Docker Desktop não estiver instalado, o app oferece instalar. Cada motor tem um endereço configurável, então um PC sem GPU pode usar o ComfyUI/Ollama do PC com a RTX 3060 (ex.: `http://192.168.0.10:8188`).
 
 ## Estrutura de diretórios
 
 ```
-frontend/     Next.js
+desktop/      Electron (processo principal, preload, empacotamento)
+frontend/     Next.js (interface)
 backend/      FastAPI (api, core, providers, services, workers)
 ai-engine/    comfyui/ workflows/ models/ voices/
 storage/      projects/ uploads/ generated/ audio/ exports/   (configurável, fora do git)
 database/     migrations SQL
-scripts/      inicialização e verificação de serviços
+scripts/      desenvolvimento, build e verificação de serviços
 docs/
 ```
 
 ## Requisitos
 
-- Windows 11, GPU NVIDIA com ≥ 12 GB VRAM (testado: RTX 3060 12 GB), 32 GB RAM
-- Node.js 24+, Python 3.13 + [uv](https://docs.astral.sh/uv/), Git
-- [Ollama](https://ollama.com), [FFmpeg](https://ffmpeg.org), ComfyUI (Fase 3)
-- Projeto no [Supabase](https://supabase.com)
+**Para usar (instalador):** Windows 10/11 64-bit, 16 GB RAM (32 GB recomendado), internet para login. [Docker Desktop](https://www.docker.com/products/docker-desktop/) com WSL2 (para Ollama/ComfyUI). GPU NVIDIA é opcional; sem ela, imagem e vídeo dependem de um PC na rede ou de APIs.
+
+**Para desenvolver:** Node.js 24+, Python 3.13 + [uv](https://docs.astral.sh/uv/), Git, FFmpeg, Docker Desktop e um projeto no [Supabase](https://supabase.com).
 
 ## Instalação e execução
 
@@ -65,8 +75,8 @@ Instruções serão adicionadas ao final da Fase 1, junto com os scripts em `scr
 
 ## Roadmap
 
-1. **Fundação** — estrutura, Next.js, FastAPI, Supabase, conexão com Ollama, dashboard, scripts.
+1. **Fundação** — estrutura, Electron + Next.js + FastAPI sidecar, Supabase, conexão com Ollama, detecção de hardware, dashboard, build do instalador.
 2. **Gerenciamento** — autenticação, projetos, uploads, armazenamento local, histórico.
-3. **Inteligência artificial** — Ollama, ComfyUI, Whisper, TTS, camada AI Provider.
+3. **Inteligência artificial** — Ollama, ComfyUI, Whisper, TTS, camada AI Provider, motores remotos.
 4. **Produção audiovisual** — roteiro, cenas, imagens, vídeos, narração, legendas, montagem, exportação.
 5. **Editor profissional** — timeline, preview, edição manual, regeneração de cenas, ajustes de áudio.
