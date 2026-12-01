@@ -5,7 +5,7 @@
 # ComfyUI entra na Fase 3.
 
 x-ollama: &ollama
-  image: ollama/ollama:latest
+  image: ollama/ollama:0.40.19 # validada com RTX 3060 em 2026-12-01
   restart: unless-stopped
   ports:
     - "${CLYP_ENGINE_BIND:-127.0.0.1}:11434:11434"

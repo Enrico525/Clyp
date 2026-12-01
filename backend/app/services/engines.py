@@ -35,7 +35,8 @@ async def _compose(*args: str, timeout: float = 900) -> EngineResult:
 
 
 async def up(profile: Profile) -> EngineResult:
-    return await _compose("--profile", profile, "up", "-d")
+    # --quiet-pull: sem isso o progresso do download enche o log e esconde o erro real.
+    return await _compose("--profile", profile, "up", "-d", "--quiet-pull")
 
 
 async def down() -> EngineResult:
