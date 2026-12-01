@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Clyp: tema escuro padrão, grafite + acento "rec" */
+@theme inline {
+  --color-bg: #0b0c0f;
+  --color-panel: #13151a;
+  --color-panel-2: #1a1d24;
+  --color-line: #262a33;
+  --color-fg: #e8eaf0;
+  --color-muted: #8a91a0;
+  --color-rec: #ff4d2e;
+  --color-ok: #3ddc97;
+  --color-warn: #f5b942;
+  --color-bad: #ff5c6c;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+}

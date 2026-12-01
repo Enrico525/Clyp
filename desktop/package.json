@@ -1,0 +1,31 @@
+{
+  "name": "clyp",
+  "productName": "Clyp",
+  "version": "0.1.0",
+  "description": "AI Video Creation Studio",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "set CLYP_DEV_URL=http://localhost:3000&& electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "app.clyp.desktop",
+    "productName": "Clyp",
+    "files": ["main.js", "preload.js"],
+    "extraResources": [
+      { "from": "../frontend/out", "to": "frontend" },
+      { "from": "../backend/dist/clyp-backend", "to": "backend" },
+      { "from": "../docker-compose.yml", "to": "docker-compose.yml" },
+      { "from": "vendor/ffmpeg", "to": "ffmpeg" }
+    ],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "directories": { "output": "release" }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

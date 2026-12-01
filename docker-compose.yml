@@ -1,0 +1,35 @@
+# Motores de IA do Clyp. O app escolhe o perfil sozinho:
+#   gpu -> PC com NVIDIA >= 12 GB      cpu -> PC sem NVIDIA
+# Por padrão só escuta em 127.0.0.1. Para servir outro PC da rede: CLYP_ENGINE_BIND=0.0.0.0
+# (o Ollama não tem autenticação; libere só em rede confiável).
+# ComfyUI entra na Fase 3.
+
+x-ollama: &ollama
+  image: ollama/ollama:latest
+  restart: unless-stopped
+  ports:
+    - "${CLYP_ENGINE_BIND:-127.0.0.1}:11434:11434"
+  volumes:
+    - ollama-models:/root/.ollama
+  environment:
+    - OLLAMA_KEEP_ALIVE=5m
+
+services:
+  ollama-gpu:
+    <<: *ollama
+    profiles: [gpu]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ollama-cpu:
+    <<: *ollama
+    profiles: [cpu]
+
+volumes:
+  ollama-models:
+    name: clyp-ollama-models

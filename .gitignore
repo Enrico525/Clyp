@@ -1,0 +1,26 @@
+# segredos
+.env
+*.env.local
+
+# python
+backend/.venv/
+backend/build/
+backend/dist/
+backend/*.spec
+__pycache__/
+.pytest_cache/
+
+# node
+node_modules/
+frontend/.next/
+frontend/out/
+desktop/dist/
+desktop/release/
+desktop/vendor/
+
+# mídia e modelos
+storage/
+ai-engine/models/*
+ai-engine/voices/*
+!ai-engine/**/.gitkeep
+*.tsbuildinfo

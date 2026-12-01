@@ -69,9 +69,49 @@ docs/
 
 **Para desenvolver:** Node.js 24+, Python 3.13 + [uv](https://docs.astral.sh/uv/), Git, FFmpeg, Docker Desktop e um projeto no [Supabase](https://supabase.com).
 
-## Instalação e execução
+## Instalação (usuário final)
 
-Instruções serão adicionadas ao final da Fase 1, junto com os scripts em `scripts/`.
+1. Instale o [Docker Desktop](https://www.docker.com/products/docker-desktop/) e abra-o uma vez.
+2. Rode `Clyp Setup 0.1.0.exe` (gerado em `desktop/release/`). O instalador já traz o backend e o FFmpeg.
+3. Abra o Clyp. Ele detecta o hardware, escolhe o perfil `gpu` ou `cpu` e sobe o Ollama no Docker.
+4. Baixe um modelo de linguagem (uma vez):
+   - PC com GPU: `docker exec clyp-ollama-gpu-1 ollama pull qwen3:8b`
+   - PC sem GPU: `docker exec clyp-ollama-cpu-1 ollama pull qwen3:4b`
+5. Para conectar o Supabase ou apontar para motores de outro PC, crie `%USERPROFILE%\Clyp\.env` a partir de [backend/.env.example](backend/.env.example) e reabra o app.
+
+## Desenvolvimento
+
+```powershell
+# dependências (uma vez)
+cd backend;  uv sync
+cd ..\frontend; npm install
+cd ..\desktop;  npm install
+
+# configuração
+copy backend\.env.example backend\.env    # preencha Supabase quando tiver
+
+# rodar (Next.js com hot reload + Electron + backend)
+.\scripts\dev.ps1
+
+# verificar serviços (GPU, FFmpeg, Docker, Ollama, ComfyUI)
+.\scripts\check-services.ps1
+
+# testes do backend
+cd backend; uv run pytest
+
+# gerar instalador -> desktop\release\Clyp Setup <versão>.exe
+.\scripts\build.ps1
+```
+
+### API do backend (porta dinâmica no app; 8000 ao rodar `uv run python run.py`)
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/health` | backend no ar |
+| `GET /api/system/hardware` | CPU, RAM, GPUs e perfil `gpu`/`cpu` |
+| `GET /api/system/services` | testa Ollama, ComfyUI, FFmpeg e Supabase de verdade |
+| `POST /api/engines/up` · `down` · `GET status` | `docker compose` dos motores |
+| `GET /api/llm/models` · `POST /api/llm/generate` | lista modelos e gera texto via AI Provider |
 
 ## Roadmap
 

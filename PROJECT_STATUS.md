@@ -4,15 +4,28 @@
 
 ## Fase atual
 
-**Análise do ambiente concluída.** Fase 1 (Fundação) aguardando aprovação das decisões técnicas.
+**Fase 1 (Fundação) implementada**, validação pendente só no que depende do Docker (daemon não iniciou nesta máquina durante os testes).
 
-## Funcionalidades implementadas
+## Funcionalidades implementadas (Fase 1)
 
-- Nenhuma ainda (apenas documentação).
+| Item | Testado? |
+|---|---|
+| Backend FastAPI: health, hardware, serviços, motores, LLM (`backend/app`) | ✅ endpoints chamados de verdade; `pytest` 2/2 |
+| Detecção de hardware + perfil `gpu`/`cpu` | ✅ RTX 3060 → `gpu`; parser e regra cobertos por teste |
+| Health check real de Ollama, ComfyUI, FFmpeg, Supabase | ✅ (Ollama/ComfyUI offline, FFmpeg online, Supabase não configurado) |
+| AI Provider: interface `LLMProvider` + `OllamaProvider` + registro | ⚠️ código pronto; geração não testada (Ollama não está rodando) |
+| `docker-compose.yml` com perfis `gpu`/`cpu` (Ollama) | ⚠️ não testado (Docker parado) |
+| Subida automática dos motores ao abrir o app | ✅ chamada feita; falha reportada corretamente porque o Docker estava parado |
+| Dashboard Next.js (tema escuro, export estático) | ✅ renderizado e conferido no navegador; lint e tsc limpos |
+| App Electron: backend em porta dinâmica, protocolo `app://`, encerra o backend ao fechar | ✅ dev e empacotado |
+| Instalador `Clyp Setup 0.1.0.exe` (~257 MB) com backend PyInstaller + FFmpeg | ✅ gerado; versão desempacotada testada. Instalação via setup em outro PC não testada |
+| Schema Supabase (`database/migrations/0001_init.sql`) com RLS | ⚠️ escrito, não aplicado (sem projeto Supabase) |
+| Logs estruturados JSON, `.env.example`, `.gitignore` | ✅ |
+| Scripts: `dev.ps1`, `build.ps1`, `check-services.ps1` | ✅ `build.ps1` e `check-services.ps1` executados; `dev.ps1` não |
 
 ## Funcionalidades pendentes
 
-- [ ] Fase 1 — Fundação
+- [x] Fase 1 — Fundação (falta validar Docker + Ollama)
 - [ ] Fase 2 — Gerenciamento
 - [ ] Fase 3 — Inteligência artificial
 - [ ] Fase 4 — Produção audiovisual
@@ -71,12 +84,19 @@ Fora do alcance: HunyuanVideo, Wan 14B sem quantização pesada, LLMs > 14B.
 
 ## Problemas conhecidos
 
+- **Docker Desktop não inicia por linha de comando nesta máquina** (`docker desktop start` expira). Precisa ser aberto manualmente; pode haver termos/login pendentes na primeira execução.
+- Imagem `ollama/ollama:latest` não está fixada em versão; fixar depois do primeiro pull que funcionar.
+- Instalador sem assinatura de código: o Windows SmartScreen vai avisar na instalação.
+- O app ainda não baixa modelos sozinho (de propósito): o `ollama pull` é manual.
+- Se o backend morrer com o app aberto, o dashboard mostra o erro mas não reinicia o backend.
+
 - 12 GB de VRAM não comportam LLM e modelo de vídeo carregados ao mesmo tempo.
 - Geração de vídeo local é lenta (minutos por clipe de 3–5 s).
 
 ## Próximos passos
 
-1. Aprovar as decisões propostas.
-2. Verificar Docker Desktop + WSL2 + acesso à GPU neste PC (`docker run --gpus all ... nvidia-smi`) e Docker Desktop no PC sem GPU.
-3. Criar projeto no Supabase e preencher `.env`.
-4. Implementar Fase 1.
+1. Abrir o Docker Desktop e validar GPU no container: `docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi`.
+2. Abrir o Clyp, confirmar Ollama online, `ollama pull qwen3:8b` e testar o card "Teste do LLM".
+3. Instalar o `Clyp Setup` no PC sem GPU e validar perfil `cpu`.
+4. Criar projeto no Supabase, preencher `.env` e aplicar `0001_init.sql`.
+5. Só então: Fase 2.

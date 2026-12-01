@@ -1,0 +1,46 @@
+"""Sobe/derruba os motores de IA (Ollama, ...) via docker compose."""
+
+import asyncio
+import shutil
+
+from pydantic import BaseModel
+
+from app.core.config import settings
+from app.services.hardware import Profile
+
+PROJECT = "clyp"
+
+
+class EngineResult(BaseModel):
+    ok: bool
+    output: str
+
+
+async def _compose(*args: str, timeout: float = 900) -> EngineResult:
+    docker = shutil.which("docker")
+    if not docker:
+        return EngineResult(ok=False, output="Docker não encontrado. Instale o Docker Desktop.")
+    if not settings.compose_file.exists():
+        return EngineResult(ok=False, output=f"Arquivo compose não encontrado: {settings.compose_file}")
+    proc = await asyncio.create_subprocess_exec(
+        docker, "compose", "-p", PROJECT, "-f", str(settings.compose_file), *args,
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+    )
+    try:
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout)
+    except TimeoutError:
+        proc.kill()
+        return EngineResult(ok=False, output=f"docker compose excedeu {timeout:.0f}s")
+    return EngineResult(ok=proc.returncode == 0, output=out.decode(errors="replace")[-4000:])
+
+
+async def up(profile: Profile) -> EngineResult:
+    return await _compose("--profile", profile, "up", "-d")
+
+
+async def down() -> EngineResult:
+    return await _compose("--profile", "gpu", "--profile", "cpu", "down")
+
+
+async def status() -> EngineResult:
+    return await _compose("ps", "--format", "json")
