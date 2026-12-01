@@ -35,7 +35,7 @@ export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?
     rec: "border-rec/40 text-rec",
     ok: "border-ok/40 text-ok",
   };
-  return <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${tones[tone]}`}>{children}</span>;
+  return <span className={`rounded border px-1.5 py-0.5 font-mono text-[11px] uppercase ${tones[tone]}`}>{children}</span>;
 }
 
 export function Button({ children, variant = "primary", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {

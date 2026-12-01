@@ -16,7 +16,7 @@ export function Sidebar() {
       <div className="flex items-center gap-2 px-5 py-5">
         <span className="h-3 w-3 rounded-full bg-rec shadow-[0_0_12px] shadow-rec/60" aria-hidden />
         <span className="text-lg font-semibold tracking-tight">Clyp</span>
-        <span className="ml-auto font-mono text-[10px] text-muted">v0.1</span>
+        <span className="ml-auto font-mono text-[11px] text-muted">v0.1</span>
       </div>
       <nav className="flex flex-col gap-0.5 px-2">
         {NAV.map((item) =>
