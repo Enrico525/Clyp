@@ -19,6 +19,9 @@ def test_resolve_blocks_traversal(tmp_path, monkeypatch):
     pid = "11111111-1111-1111-1111-111111111111"
     info = files.save_bytes(pid, "generated", "a.png", b"x")
     assert files.resolve(pid, "generated", info.name).read_bytes() == b"x"
+    assert files.save_bytes(pid, "generated", "a.png", b"y").name == "a (1).png"
+    assert files.save_bytes(pid, "generated", "a.png", b"z", overwrite=True).name == "a.png"
+    assert files.resolve(pid, "generated", "a.png").read_bytes() == b"z"
     # caminho no nome é descartado: continua dentro de generated/
     assert files.resolve(pid, "generated", "../uploads/a.png").parent.name == "generated"
     for folder, name in [("..", "a.png"), ("projects", "a.png"), ("generated", "nao-existe.png")]:

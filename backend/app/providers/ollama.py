@@ -32,6 +32,14 @@ class OllamaProvider:
         data = await self._request("POST", "/api/generate", json=body)
         return data.get("response", "")
 
+    async def generate_json(self, model: str, prompt: str, schema: dict, system: str | None = None) -> str:
+        """Saída estruturada: o Ollama restringe a resposta ao JSON Schema dado."""
+        body = {"model": model, "prompt": prompt, "stream": False, "format": schema, "options": {"temperature": 0.7}}
+        if system:
+            body["system"] = system
+        data = await self._request("POST", "/api/generate", json=body)
+        return data.get("response", "")
+
     async def unload_all(self) -> None:
         """Libera a VRAM antes de outro motor (ex.: ComfyUI) usar a GPU. Silencioso se o Ollama estiver fora."""
         try:

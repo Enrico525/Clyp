@@ -9,6 +9,9 @@ const KIND_LABEL: Record<string, string> = {
   transcribe: "Transcrição e legendas",
   tts: "Narração (TTS)",
   image: "Imagem (ComfyUI)",
+  auto_video: "Vídeo automático",
+  regenerate_scene: "Regenerar cena",
+  render: "Renderização",
 };
 
 export function JobList({ projectId, limit = 10, refreshKey = 0 }: { projectId?: string; limit?: number; refreshKey?: number }) {

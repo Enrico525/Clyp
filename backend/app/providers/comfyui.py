@@ -72,6 +72,12 @@ class ComfyUIProvider:
             await asyncio.sleep(1)
         raise ProviderError(f"ComfyUI não terminou em {timeout:.0f}s")
 
+    async def interrupt(self) -> None:
+        try:
+            await self._request("POST", "/interrupt")
+        except ProviderError:
+            pass
+
     async def free_memory(self) -> None:
         try:
             await self._request("POST", "/free", json={"unload_models": True, "free_memory": True})

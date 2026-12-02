@@ -9,8 +9,7 @@ import { Badge } from "./ui";
 const NAV: { label: string; href?: string; phase?: number }[] = [
   { label: "Dashboard", href: "/" },
   { label: "Projetos", href: "/projects/" },
-  { label: "Criar vídeo", phase: 4 },
-  { label: "Editor", phase: 5 },
+  { label: "Criar vídeo", href: "/create/" },
   { label: "Configurações", href: "/settings/" },
 ];
 

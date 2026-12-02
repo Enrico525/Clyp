@@ -97,9 +97,11 @@ def list_files(project_id: str) -> list[FileInfo]:
     return sorted(files, key=lambda f: f.modified, reverse=True)
 
 
-def save_bytes(project_id: str, folder: str, name: str, data: bytes) -> FileInfo:
+def save_bytes(project_id: str, folder: str, name: str, data: bytes, overwrite: bool = False) -> FileInfo:
     assert folder in PROJECT_SUBDIRS
-    dest = _unique(create_project_dir(project_id) / folder / safe_name(name))
+    dest = create_project_dir(project_id) / folder / safe_name(name)
+    if not overwrite:
+        dest = _unique(dest)
     tmp = dest.with_name(dest.name + ".tmp")
     tmp.write_bytes(data)
     tmp.replace(dest)

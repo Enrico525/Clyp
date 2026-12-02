@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { api, type FileInfo, type Project } from "@/lib/api";
@@ -54,7 +55,10 @@ function ProjectDetail() {
             <Badge>{project.aspect_ratio}</Badge> criado em {formatDate(project.created_at)}
           </p>
         </div>
-        <Button variant="ghost" onClick={remove} className="text-bad">Excluir projeto</Button>
+        <div className="flex gap-2">
+          <Link href={`/editor/?id=${project.id}`} className="rounded-md bg-rec px-3 py-1.5 text-sm font-medium text-white hover:bg-rec/90">Abrir editor</Link>
+          <Button variant="ghost" onClick={remove} className="text-bad">Excluir projeto</Button>
+        </div>
       </header>
       <div className="grid gap-4">
         <div className="grid gap-4 lg:grid-cols-2">

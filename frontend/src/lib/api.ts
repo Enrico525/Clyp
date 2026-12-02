@@ -38,6 +38,60 @@ export async function apiBlobUrl(path: string): Promise<string> {
 export const fileUrl = (projectId: string, f: { folder: string; name: string }) =>
   `/api/projects/${projectId}/files/${f.folder}/${encodeURIComponent(f.name)}`;
 
+const blobCache = new Map<string, Promise<string>>();
+/** Como apiBlobUrl, mas reaproveita o mesmo arquivo entre componentes (miniaturas da timeline). */
+export function cachedBlobUrl(path: string): Promise<string> {
+  let p = blobCache.get(path);
+  if (!p) {
+    p = apiBlobUrl(path);
+    p.catch(() => blobCache.delete(path));
+    blobCache.set(path, p);
+  }
+  return p;
+}
+
+export type Motion = "zoom_in" | "zoom_out" | "pan_left" | "pan_right" | "none";
+
+export type Scene = {
+  id: string;
+  narration: string;
+  visual_prompt: string;
+  min_duration: number;
+  motion: Motion;
+  image: string | null;
+  audio: string | null;
+  audio_duration: number | null;
+};
+
+export type Timeline = {
+  version: number;
+  title: string;
+  request: string;
+  language: string;
+  voice: string | null;
+  transition: "fade" | "none";
+  transition_duration: number;
+  music: string | null;
+  music_volume: number;
+  narration_volume: number;
+  subtitles: boolean;
+  scenes: Scene[];
+  render: string | null;
+  total_duration?: number;
+};
+
+export type RunState = {
+  kind: string;
+  job_id: string;
+  status: "running" | "succeeded" | "failed" | "cancelled";
+  step: string;
+  progress: number;
+  error: string | null;
+  logs: { ts: string; level: string; message: string }[];
+};
+
+export const sceneDuration = (s: Scene) => Math.max(s.min_duration, (s.audio_duration ?? 0) + 0.5);
+
 export type Project = {
   id: string;
   name: string;

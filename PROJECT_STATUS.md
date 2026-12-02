@@ -4,7 +4,31 @@
 
 ## Fase atual
 
-**Fase 3 (Inteligência artificial) implementada e testada em localhost** (2026-12-01). Fases 1 e 2 validadas neste PC; perfil `cpu` no outro PC ainda não testado. Executável só no final.
+**Fases 4 (Produção audiovisual) e 5 (Editor) implementadas e testadas em localhost** (2026-12-01). Fases 1–3 validadas neste PC; perfil `cpu` no outro PC ainda não testado. Executável só no final.
+
+## Funcionalidades implementadas (Fase 5 — Editor)
+
+| Item | Testado? |
+|---|---|
+| Editor (`/editor/?id=`): preview do último render, timeline com faixas Vídeo / Narração / Legendas / Trilha | ✅ |
+| Inspetor da cena: narração, prompt da imagem, movimento (zoom/pan/parada), duração mínima, mover ←/→, remover, adicionar cena | ✅ edição de prompt, movimento e narração salvas |
+| Regenerar só a imagem ou só a narração de uma cena | ✅ imagem da cena 1 trocada sem mexer no resto |
+| Editar a narração descarta o áudio antigo; Renderizar gera só o que falta e remonta | ✅ ver abaixo |
+| Configurações do vídeo: título, transição (fusão/corte), duração da transição, trilha sonora (arquivo do projeto) e volumes, legendas on/off | ✅ salvar; trilha sonora não testada (nenhuma música enviada) |
+| Painel de progresso com etapa, %, logs e erro; Cancelar; Reprocessar após falha (mantém o que já foi gerado) | ✅ progresso; ✅ cancelar (job `cancelled` em 3 s, imagem anterior preservada); reprocessar não exercitado (nenhuma falha ocorreu) |
+| Re-render após edições | ✅ 19,2 s: nova imagem na cena 1, panorâmica na cena 2, narração nova da cena 3 gerada só para ela, legenda nova queimada |
+
+## Funcionalidades implementadas (Fase 4 — Produção)
+
+| Item | Testado? |
+|---|---|
+| `timeline.json` por projeto: fonte da verdade (cenas, mídias, transição, trilha, legendas, último render) | ✅ |
+| Planejador: LLM (`qwen3:8b`, saída estruturada por JSON Schema) → título + cenas com narração pt-BR e prompt visual em inglês | ✅ |
+| Pipeline em segundo plano: roteiro → imagens (SDXL) → narração (Kokoro) → montagem; job com progresso e logs no Supabase | ✅ |
+| Duração de cada cena = narração medida (ffprobe) + 0,5 s, com mínimo por cena | ✅ |
+| Montagem FFmpeg: Ken Burns (zoompan), fusão entre cenas (xfade/acrossfade), legendas queimadas (libass), trilha opcional, NVENC com fallback para libx264 | ✅ |
+| Tela "Criar vídeo": pedido + duração + formato + voz → cria projeto e abre o editor acompanhando | ✅ pedido "história do Império Romano", 20 s, 9:16 → 3 cenas, MP4 1080×1920 30 fps de 22,2 s com legendas sincronizadas |
+| Legendas a partir do texto conhecido da narração, distribuídas pelo tamanho de cada trecho dentro da fala da cena | ✅ |
 
 ## Funcionalidades implementadas (Fase 3)
 
@@ -57,8 +81,9 @@
 - [x] Fase 1 — Fundação (falta validar perfil `cpu` no outro PC)
 - [x] Fase 2 — Gerenciamento
 - [x] Fase 3 — Inteligência artificial (provedores externos Claude/OpenAI ficaram para quando forem necessários)
-- [ ] Fase 4 — Produção audiovisual
-- [ ] Fase 5 — Editor profissional
+- [x] Fase 4 — Produção audiovisual (vídeo por IA image-to-video ainda não: cenas usam imagem + movimento)
+- [x] Fase 5 — Editor profissional
+- [ ] Executável final (instalador com tudo das fases 2–5) e teste no PC sem GPU
 
 ## Diagnóstico do ambiente (2026-12-01)
 
@@ -113,6 +138,13 @@ Fora do alcance: HunyuanVideo, Wan 14B sem quantização pesada, LLMs > 14B.
 7. **Escopo:** o README anterior (ClipForge — cortes de vídeos longos) foi substituído pelo escopo completo do Clyp; cortes verticais viram um modo dentro de "edição de vídeo existente".
 
 ## Problemas conhecidos
+
+- **Sem geração de vídeo por IA (image-to-video).** As cenas são imagens com movimento (Ken Burns). Modelos como LTX-Video ou Wan 2.2 5B cabem em 12 GB, mas exigem ~15–25 GB de download e vários minutos por clipe; precisa de aprovação antes de baixar.
+- Sem trilha sonora gerada por IA: a trilha é um arquivo de áudio enviado ao projeto.
+- Cancelar interrompe o ComfyUI na hora, mas um FFmpeg em andamento termina o clipe atual antes de parar.
+- A execução em segundo plano vive no processo do backend: reiniciar o backend no meio perde o acompanhamento (o reprocessar retoma do que já foi salvo na timeline).
+- Cada render gera um novo arquivo em `exports/` (versões antigas ficam até serem apagadas).
+- Legendas seguem a proporção do texto dentro de cada fala, não o tempo exato de cada palavra.
 
 - Imagens `speaches:latest-*` não têm tag versionada nos docs; fixar o digest quando estabilizar.
 - A lista de vozes vem do registro do Speaches (lenta, alguns segundos) e é a do modelo TTS salvo; ao trocar de modelo, salve para a lista atualizar.

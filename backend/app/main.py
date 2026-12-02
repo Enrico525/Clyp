@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.api import ai as ai_api
 from app.api import jobs as jobs_api
+from app.api import production as production_api
 from app.api import projects as projects_api
 from app.api import settings as settings_api
 from app.core.auth import User, current_user
@@ -34,6 +35,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_me
 app.include_router(projects_api.router)
 app.include_router(jobs_api.router)
 app.include_router(ai_api.router)
+app.include_router(production_api.router)
 app.include_router(settings_api.router)
 
 

@@ -125,6 +125,10 @@ cd backend; uv run pytest
 | `POST /api/projects/{id}/ai/transcribe` · `speech` · `image` | legendas (Whisper), narração (TTS) e imagem (ComfyUI) |
 | `GET/PATCH /api/settings` · `GET /api/settings/models` | configurações desta máquina e modelos instalados |
 | `GET /api/jobs` | histórico de tarefas |
+| `POST /api/projects/{id}/auto` | criação automática completa (roteiro → imagens → narração → legendas → montagem) |
+| `GET/PUT /api/projects/{id}/timeline` | timeline do editor |
+| `POST /api/projects/{id}/scenes/{scene}/regenerate` · `render` | regenerar uma cena · re-renderizar |
+| `GET /api/projects/{id}/run` · `POST .../run/cancel` | acompanhar e cancelar a produção |
 
 ## Roadmap
 
