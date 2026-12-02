@@ -1,6 +1,7 @@
 """Sobe/derruba os motores de IA (Ollama, ...) via docker compose."""
 
 import asyncio
+import os
 import shutil
 import subprocess
 
@@ -29,6 +30,7 @@ async def _compose(*args: str, timeout: float = 900) -> EngineResult:
             subprocess.run,
             [docker, "compose", "-p", PROJECT, "-f", str(settings.compose_file), *args],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout,
+            env={**os.environ, "CLYP_VOICESTUDIO_KEY": settings.voicestudio_key},
         )
     except subprocess.TimeoutExpired:
         return EngineResult(ok=False, output=f"docker compose excedeu {timeout:.0f}s")

@@ -55,6 +55,7 @@ async def check_all() -> list[ServiceStatus]:
     return list(await asyncio.gather(
         _http("ollama", f"{settings.ollama_url}/api/version"),
         _http("speech", f"{settings.speech_url}/health"),
+        _http("voicestudio", f"{settings.voicestudio_url}/health"),
         _http("comfyui", f"{settings.comfyui_url}/system_stats"),
         _ffmpeg(),
         _supabase(),

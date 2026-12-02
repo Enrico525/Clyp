@@ -15,7 +15,7 @@ from fastapi import HTTPException
 from app.core.auth import User
 from app.core.config import settings
 from app.providers.base import ProviderError
-from app.providers.registry import comfyui, get_image, get_tts, ollama
+from app.providers.registry import comfyui, free_gpu_for_images, get_image, tts_defaults
 from app.services import files, jobs, planner, render, timeline
 from app.services.timeline import Timeline
 
@@ -123,7 +123,7 @@ async def make_images(run: Run, t: Timeline, aspect: str, p0: float, p1: float, 
     todo = [s for s in t.scenes if (only is None and not s.image) or (only and s.id in only)]
     if not todo:
         return
-    await ollama.unload_all()  # LLM + SDXL não cabem juntos em 12 GB
+    await free_gpu_for_images()  # LLM, voz e SDXL não cabem juntos em 12 GB
     w, h = SDXL_SIZES.get(aspect, SDXL_SIZES["16:9"])
     for i, s in enumerate(todo):
         await _step(run, f"Imagem da cena {t.scenes.index(s) + 1}/{len(t.scenes)}", p0 + (p1 - p0) * i / len(todo))
@@ -137,10 +137,14 @@ async def make_images(run: Run, t: Timeline, aspect: str, p0: float, p1: float, 
 
 async def make_narration(run: Run, t: Timeline, p0: float, p1: float, only: set[str] | None = None) -> None:
     todo = [s for s in t.scenes if s.narration.strip() and ((only is None and not s.audio) or (only and s.id in only))]
-    voice = t.voice or settings.tts_voice
+    if not todo:
+        return
+    tts, model, default_voice = tts_defaults()
+    voice = t.voice or default_voice
+    await comfyui.free_memory()  # com o SDXL na VRAM, o motor de voz trava esperando memória
     for i, s in enumerate(todo):
         await _step(run, f"Narração da cena {t.scenes.index(s) + 1}/{len(t.scenes)}", p0 + (p1 - p0) * i / len(todo))
-        wav = await get_tts().synthesize(s.narration, settings.tts_model, voice)
+        wav = await tts.synthesize(s.narration, model, voice)
         info = files.save_bytes(run.project_id, "audio", f"cena-{s.id}.wav", wav)
         old, s.audio = s.audio, info.name
         _drop(run.project_id, "audio", old)

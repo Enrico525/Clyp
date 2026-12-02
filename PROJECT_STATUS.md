@@ -6,6 +6,19 @@
 
 **Fases 4 (Produção audiovisual) e 5 (Editor) implementadas e testadas em localhost** (2026-12-01). Fases 1–3 validadas neste PC; perfil `cpu` no outro PC ainda não testado. Executável só no final.
 
+## VoiceStudio (voz mais natural e clonagem) — 2026-12-01
+
+| Item | Testado? |
+|---|---|
+| VoiceStudio 0.5.8 (OmniVoice) no Docker, perfis `gpu`/`cpu`, porta 3900, chave por máquina gerada em `%USERPROFILE%\Clyp\.env` | ✅ perfil `gpu` |
+| Comparação com Kokoro (mesmo texto pt-BR): usuário preferiu o VoiceStudio. 1ª geração 101 s (carrega modelo), depois 2,3 s; ~2,4 GB de VRAM | ✅ |
+| Escolha do motor de voz em Configurações (Kokoro/Piper ou VoiceStudio); narração, pipeline e editor usam o escolhido | ✅ seleção e lista de vozes; narração bloqueada até aceitar a licença (ver abaixo) |
+| Clonagem: envio de 5–20 s de fala + declaração de consentimento ("minha voz" / "tenho autorização") → perfil de voz | código pronto, aguardando gravação do usuário |
+| Liberação de VRAM entre motores: antes da imagem descarrega LLM e VoiceStudio; antes da voz libera o ComfyUI | ✅ (sem isso o VoiceStudio travou 15 min) |
+| Erro de licença não aceita vira mensagem clara com o caminho para aceitar | ✅ |
+
+**Licença:** o modelo OmniVoice é **CC-BY-NC (não comercial)** + termos Higgs Audio 2 / Meta Llama 3; o tokenizer não declara licença. O usuário aceitou os termos no Model Catalogue. O app VoiceStudio é AGPL-3.0 (usado sem modificação, em container separado). Para uso comercial, voltar ao Kokoro/Piper.
+
 ## Funcionalidades implementadas (Fase 5 — Editor)
 
 | Item | Testado? |
@@ -138,6 +151,9 @@ Fora do alcance: HunyuanVideo, Wan 14B sem quantização pesada, LLMs > 14B.
 7. **Escopo:** o README anterior (ClipForge — cortes de vídeos longos) foi substituído pelo escopo completo do Clyp; cortes verticais viram um modo dentro de "edição de vídeo existente".
 
 ## Problemas conhecidos
+
+- VoiceStudio guarda licenças e perfis em `/root/.omnivoice`; isso só passou a ficar num volume (`clyp-voicestudio-state`) depois que uma recriação do container apagou o aceite. Em cada máquina nova a licença precisa ser aceita uma vez em http://localhost:3900.
+- Imagem `voicestudio:stable` sem versão fixa; fixar o digest quando estabilizar.
 
 - **Sem geração de vídeo por IA (image-to-video).** As cenas são imagens com movimento (Ken Burns). Modelos como LTX-Video ou Wan 2.2 5B cabem em 12 GB, mas exigem ~15–25 GB de download e vários minutos por clipe; precisa de aprovação antes de baixar.
 - Sem trilha sonora gerada por IA: a trilha é um arquivo de áudio enviado ao projeto.

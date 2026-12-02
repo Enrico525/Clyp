@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from app.core.auth import User, current_user
 from app.core.config import settings
 from app.providers.base import ProviderError
-from app.providers.registry import comfyui, get_image, get_stt, get_tts, ollama
+from app.providers.registry import comfyui, free_gpu_for_images, get_image, get_stt, tts_defaults
 from app.services import files, jobs
 from app.services.db import get_one
 from app.services.media import to_wav16k
@@ -90,16 +90,19 @@ class SpeechIn(BaseModel):
 async def speech(project_id: UUID, body: SpeechIn, user: User = Depends(current_user)):
     pid = str(project_id)
     await get_one(user, "projects", pid)
-    voice = body.voice or settings.tts_voice
+    tts, model, default_voice = tts_defaults()
+    voice = body.voice or default_voice
 
     async def work():
-        audio = await get_tts().synthesize(body.text, settings.tts_model, voice, body.speed)
+        await comfyui.free_memory()  # com o SDXL na VRAM, o motor de voz trava esperando memória
+        audio = await tts.synthesize(body.text, model, voice, body.speed)
         if not audio:
             raise ProviderError("TTS devolveu áudio vazio")
         info = files.save_bytes(pid, "audio", f"narracao-{_stamp()}.wav", audio)
         return {"file": info.name, "folder": "audio", "voice": voice}
 
-    return await _run(user, "tts", {"voice": voice, "chars": len(body.text), "model": settings.tts_model}, pid, work)
+    input_ = {"provider": settings.tts_provider, "voice": voice, "chars": len(body.text), "model": model}
+    return await _run(user, "tts", input_, pid, work)
 
 
 class ImageIn(BaseModel):
@@ -115,7 +118,7 @@ async def image(project_id: UUID, body: ImageIn, user: User = Depends(current_us
     width, height = SDXL_SIZES[project["aspect_ratio"]]
 
     async def work():
-        await ollama.unload_all()  # LLM (~5,6 GB) + SDXL (~7 GB) não cabem juntos em 12 GB
+        await free_gpu_for_images()  # LLM, voz e SDXL não cabem juntos em 12 GB
         png = await get_image().generate(body.prompt, settings.image_checkpoint, width, height, body.negative, body.seed)
         info = files.save_bytes(pid, "generated", f"imagem-{_stamp()}.png", png)
         await comfyui.free_memory()
