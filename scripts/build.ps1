@@ -7,7 +7,7 @@ Push-Location "$root\frontend"; npm run build; if ($LASTEXITCODE) { throw "build
 
 Write-Host "2/4 Backend (PyInstaller)"
 Push-Location "$root\backend"
-uv run pyinstaller --noconfirm --clean --name clyp-backend --onedir --collect-submodules uvicorn run.py
+uv run pyinstaller --noconfirm --clean --name clyp-backend --onedir --collect-submodules uvicorn --hidden-import python_multipart run.py
 if ($LASTEXITCODE) { throw "PyInstaller falhou" }
 Pop-Location
 

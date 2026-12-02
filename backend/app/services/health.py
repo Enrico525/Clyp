@@ -1,5 +1,6 @@
 import asyncio
 import shutil
+import subprocess
 from typing import Literal
 
 import httpx
@@ -32,11 +33,14 @@ async def _ffmpeg() -> ServiceStatus:
     exe = shutil.which(settings.ffmpeg_path)
     if not exe:
         return ServiceStatus(name="ffmpeg", status="offline", detail=f"'{settings.ffmpeg_path}' não encontrado")
-    proc = await asyncio.create_subprocess_exec(
-        exe, "-hide_banner", "-version", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
-    )
-    out, _ = await proc.communicate()
-    first = out.decode(errors="replace").splitlines()[0] if out else ""
+    # subprocess em thread: o loop do uvicorn --reload no Windows não suporta asyncio.create_subprocess_exec.
+    try:
+        proc = await asyncio.to_thread(
+            subprocess.run, [exe, "-hide_banner", "-version"], capture_output=True, text=True, timeout=10
+        )
+    except (subprocess.SubprocessError, OSError) as e:
+        return ServiceStatus(name="ffmpeg", status="offline", detail=str(e))
+    first = proc.stdout.splitlines()[0] if proc.stdout else ""
     return ServiceStatus(name="ffmpeg", status="online" if proc.returncode == 0 else "offline", detail=first)
 
 

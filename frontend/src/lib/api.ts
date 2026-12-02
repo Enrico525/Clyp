@@ -10,16 +10,43 @@ export function apiBase(): string {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${apiBase()}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
+  const { supabase } = await import("./supabase");
+  const { data } = await (await supabase()).auth.getSession().catch(() => ({ data: { session: null } }));
+  const headers: Record<string, string> = { ...(init?.headers as Record<string, string>) };
+  if (typeof init?.body === "string") headers["Content-Type"] = "application/json"; // FormData define o próprio
+  if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+
+  const res = await fetch(`${apiBase()}${path}`, { ...init, headers });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail ?? `HTTP ${res.status}`);
+    throw new Error(typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`);
   }
-  return res.json() as Promise<T>;
+  return (res.status === 204 ? undefined : res.json()) as Promise<T>;
 }
+
+export type Project = {
+  id: string;
+  name: string;
+  description: string | null;
+  aspect_ratio: "16:9" | "9:16" | "1:1" | "4:5";
+  created_at: string;
+  updated_at: string;
+};
+
+export type FileInfo = { name: string; kind: string; size: number; modified: string };
+
+export type Job = {
+  id: string;
+  kind: string;
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  progress: number;
+  error: string | null;
+  machine_id: string | null;
+  project_id: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+};
 
 export type ServiceStatus = {
   name: string;

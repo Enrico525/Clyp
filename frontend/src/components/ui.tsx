@@ -38,6 +38,32 @@ export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?
   return <span className={`rounded border px-1.5 py-0.5 font-mono text-[11px] uppercase ${tones[tone]}`}>{children}</span>;
 }
 
+export function formatBytes(n: number) {
+  const units = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i++;
+  }
+  return `${n.toFixed(i ? 1 : 0)} ${units[i]}`;
+}
+
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+const JOB_TONE = { succeeded: "text-ok", failed: "text-bad", running: "text-warn", queued: "text-muted", cancelled: "text-muted" };
+const JOB_LABEL = { succeeded: "concluído", failed: "falhou", running: "executando", queued: "na fila", cancelled: "cancelado" };
+
+export function JobStatus({ status }: { status: keyof typeof JOB_TONE }) {
+  return <span className={`text-xs ${JOB_TONE[status]}`}>{JOB_LABEL[status]}</span>;
+}
+
+export function duration(start: string | null, end: string | null) {
+  if (!start || !end) return "—";
+  const s = (new Date(end).getTime() - new Date(start).getTime()) / 1000;
+  return s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+}
+
 export function Button({ children, variant = "primary", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "ghost";
 }) {

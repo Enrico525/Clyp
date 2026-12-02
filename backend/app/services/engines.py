@@ -2,6 +2,7 @@
 
 import asyncio
 import shutil
+import subprocess
 
 from pydantic import BaseModel
 
@@ -22,16 +23,18 @@ async def _compose(*args: str, timeout: float = 900) -> EngineResult:
         return EngineResult(ok=False, output="Docker não encontrado. Instale o Docker Desktop.")
     if not settings.compose_file.exists():
         return EngineResult(ok=False, output=f"Arquivo compose não encontrado: {settings.compose_file}")
-    proc = await asyncio.create_subprocess_exec(
-        docker, "compose", "-p", PROJECT, "-f", str(settings.compose_file), *args,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
-    )
+    # subprocess em thread: o loop do uvicorn --reload no Windows não suporta asyncio.create_subprocess_exec.
     try:
-        out, _ = await asyncio.wait_for(proc.communicate(), timeout)
-    except TimeoutError:
-        proc.kill()
+        proc = await asyncio.to_thread(
+            subprocess.run,
+            [docker, "compose", "-p", PROJECT, "-f", str(settings.compose_file), *args],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
         return EngineResult(ok=False, output=f"docker compose excedeu {timeout:.0f}s")
-    return EngineResult(ok=proc.returncode == 0, output=out.decode(errors="replace")[-4000:])
+    except OSError as e:
+        return EngineResult(ok=False, output=str(e))
+    return EngineResult(ok=proc.returncode == 0, output=proc.stdout.decode(errors="replace")[-4000:])
 
 
 async def up(profile: Profile) -> EngineResult:

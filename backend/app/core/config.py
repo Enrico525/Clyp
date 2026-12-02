@@ -23,8 +23,11 @@ class Settings(BaseSettings):
     ffmpeg_path: str = "ffmpeg"
     compose_file: Path = Path(__file__).resolve().parents[3] / "docker-compose.yml"
 
-    supabase_url: str = ""
-    supabase_anon_key: str = ""
+    # Chave publishable é pública por design (o RLS protege os dados); vai no app para funcionar em qualquer PC.
+    supabase_url: str = "https://uqtljfahamvuxvrnkjlw.supabase.co"
+    supabase_anon_key: str = "sb_publishable_v4wiB1xBf9oDnPEIwHiTUw_WuPxY5YZ"
+
+    max_upload_mb: int = 4096
 
 
 settings = Settings()

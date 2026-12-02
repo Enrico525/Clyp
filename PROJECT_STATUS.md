@@ -4,7 +4,21 @@
 
 ## Fase atual
 
-**Fase 1 (Fundação) implementada e validada neste PC** (2026-12-01). Pendente: validar no PC sem GPU e configurar o Supabase.
+**Fase 2 (Gerenciamento) implementada e testada em localhost** (2026-12-01). Fase 1 validada neste PC; perfil `cpu` no outro PC ainda não testado. Executável só no final.
+
+## Funcionalidades implementadas (Fase 2)
+
+| Item | Testado? |
+|---|---|
+| Projeto Supabase `clyp` (sa-east-1, US$ 0/mês) + schema `0001_init.sql` com RLS | ✅ aplicado; advisor de segurança sem alertas |
+| Cadastro/login por email e senha (Supabase Auth) | ✅ conta real criada, email confirmado, login feito no site |
+| Backend valida JWT localmente (JWKS ES256, `leeway` 120 s) | ✅ sem token → 401; token forjado → 401; token real → 200 |
+| Acesso ao banco com o token do usuário (PostgREST + RLS, sem service_role) | ✅ |
+| Projetos: criar, listar, abrir, renomear (só API), excluir com confirmação | ✅ pela interface; excluir apagou o registro e a pasta local. Renomear não tem tela nem teste |
+| Upload de arquivos para `<storage>/projects/<id>/uploads` (tipo e tamanho validados) | ✅ PNG aceito pela interface, `.exe` recusado com mensagem |
+| Histórico de tarefas (`jobs`): cada geração do LLM vira tarefa com status, duração, máquina e erro | ✅ geração pelo dashboard gravou `llm / concluído / 85 s / PC` e apareceu em "Atividade recente" |
+| Telas: login, dashboard (projetos e atividade recentes), projetos, detalhe do projeto | ✅ |
+| `scripts/dev.ps1` para o fluxo só-web (backend com reload + `next dev`) | escrito; os mesmos comandos foram rodados à mão, o script em si não |
 
 ## Funcionalidades implementadas (Fase 1)
 
@@ -19,14 +33,14 @@
 | Dashboard Next.js (tema escuro, export estático) | ✅ renderizado e conferido no navegador; lint e tsc limpos |
 | App Electron: backend em porta dinâmica, protocolo `app://`, encerra o backend ao fechar | ✅ dev e empacotado |
 | Instalador `Clyp Setup 0.1.0.exe` (~257 MB) com backend PyInstaller + FFmpeg | ✅ gerado; versão desempacotada testada. Instalação via setup em outro PC não testada |
-| Schema Supabase (`database/migrations/0001_init.sql`) com RLS | ⚠️ escrito, não aplicado (sem projeto Supabase) |
+| Schema Supabase (`database/migrations/0001_init.sql`) com RLS | ✅ aplicado na Fase 2 |
 | Logs estruturados JSON, `.env.example`, `.gitignore` | ✅ |
 | Scripts: `dev.ps1`, `build.ps1`, `check-services.ps1` | ✅ `build.ps1` e `check-services.ps1` executados; `dev.ps1` não |
 
 ## Funcionalidades pendentes
 
 - [x] Fase 1 — Fundação (falta validar perfil `cpu` no outro PC)
-- [ ] Fase 2 — Gerenciamento
+- [x] Fase 2 — Gerenciamento
 - [ ] Fase 3 — Inteligência artificial
 - [ ] Fase 4 — Produção audiovisual
 - [ ] Fase 5 — Editor profissional
@@ -65,6 +79,7 @@ Fora do alcance: HunyuanVideo, Wan 14B sem quantização pesada, LLMs > 14B.
 - **App desktop, não site (2026-12-01):** Electron + Next.js (export estático) + backend FastAPI empacotado com PyInstaller como sidecar. Instalador `.exe` via electron-builder. Motivo: instalar em outro computador. Electron escolhido em vez de Tauri (exige Rust/MSVC) e pywebview (sem auto-update).
 - **Computador de destino sem GPU NVIDIA:** o app detecta o hardware e ativa perfis (GPU ≥ 12 GB / somente CPU). Sem GPU, imagem e vídeo usam motores remotos (outro PC na rede) ou APIs externas.
 - **Supabase na nuvem:** necessário para a mesma conta funcionar em vários computadores.
+- **Desenvolvimento em localhost, executável só no final (2026-12-01):** as fases são construídas e testadas como site (`next dev` em :3000 + backend em :8000). O instalador `.exe` é gerado de uma vez quando as fases estiverem prontas. O Clyp 0.1 instalado neste PC fica desatualizado até lá.
 - **Motores de IA em Docker nos dois PCs:** um `docker-compose.yml` com dois perfis:
   - `gpu` (PC com RTX 3060): Ollama + ComfyUI com GPU (WSL2 + NVIDIA Container Toolkit), expostos na rede local.
   - `cpu` (PC sem NVIDIA): Ollama na CPU com modelo pequeno (ex.: `qwen3:4b`) para roteiro e planejamento offline. Imagem e vídeo continuam vindo do PC com GPU ou de APIs externas — Docker não substitui a GPU.
@@ -83,6 +98,12 @@ Fora do alcance: HunyuanVideo, Wan 14B sem quantização pesada, LLMs > 14B.
 7. **Escopo:** o README anterior (ClipForge — cortes de vídeos longos) foi substituído pelo escopo completo do Clyp; cortes verticais viram um modo dentro de "edição de vídeo existente".
 
 ## Problemas conhecidos
+
+- **Relógio deste PC está ~40 s atrasado.** O backend tolera até 2 min; sincronize em Configurações > Hora > "Sincronizar agora".
+- O link de confirmação de email volta para `localhost:3000`; no executável final isso precisa apontar para uma página que funcione sem o servidor de dev.
+- Arquivos só existem no PC onde foram enviados; outro PC vê o projeto, mas não os arquivos.
+- Ainda não há preview/download de arquivo, exclusão de arquivo individual nem tela para renomear projeto.
+- O Clyp 0.1 instalado em `AppData\Local\Programs\Clyp` está desatualizado (sem login) até o executável final.
 
 - **Docker Desktop não inicia por linha de comando nesta máquina** (`docker desktop start` expira); precisa ser aberto manualmente. Ele também se atualizou sozinho (29.4 → 29.10) e parou no meio de um download; o app precisa tolerar o Docker sumir e voltar.
 - Primeira geração demora (~80 s) porque carrega o modelo na VRAM; as seguintes são mais rápidas enquanto o modelo fica carregado (`OLLAMA_KEEP_ALIVE=5m`).

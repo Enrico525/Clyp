@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AuthGate } from "@/components/auth";
 import { Sidebar } from "@/components/sidebar";
 import "./globals.css";
 
@@ -15,8 +16,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex h-full min-h-screen font-sans">
-        <Sidebar />
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <AuthGate>
+          <Sidebar />
+          <main className="flex-1 overflow-y-auto">{children}</main>
+        </AuthGate>
       </body>
     </html>
   );

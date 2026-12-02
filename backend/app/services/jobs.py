@@ -1,0 +1,29 @@
+"""Registro de tarefas no Supabase (status, tempo, erro) para o histórico."""
+
+import socket
+from datetime import UTC, datetime
+
+from app.core.auth import User
+from app.services.db import rest
+
+MACHINE = socket.gethostname()
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+async def start(user: User, kind: str, input_: dict, project_id: str | None = None) -> dict:
+    row = {"kind": kind, "status": "running", "input": input_, "started_at": _now(), "machine_id": MACHINE, "attempts": 1}
+    if project_id:
+        row["project_id"] = project_id
+    return (await rest(user, "POST", "jobs", json=row))[0]
+
+
+async def finish(user: User, job_id: str, *, output: dict | None = None, error: str | None = None) -> None:
+    patch = {"status": "failed" if error else "succeeded", "finished_at": _now(), "progress": 1 if not error else 0}
+    if output is not None:
+        patch["output"] = output
+    if error:
+        patch["error"] = error[:2000]
+    await rest(user, "PATCH", "jobs", params={"id": f"eq.{job_id}"}, json=patch)

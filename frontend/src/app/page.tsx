@@ -1,8 +1,36 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, apiBase, type EngineResult, type Hardware, type ServiceStatus } from "@/lib/api";
-import { Badge, Button, Card, StatusDot } from "@/components/ui";
+import { api, apiBase, type EngineResult, type Hardware, type Project, type ServiceStatus } from "@/lib/api";
+import { JobList } from "@/components/job-list";
+import { Badge, Button, Card, formatDate, StatusDot } from "@/components/ui";
+
+function RecentProjects() {
+  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api<Project[]>("/api/projects").then(setProjects, (e) => setError(e.message));
+  }, []);
+  return (
+    <Card title="Projetos recentes" action={<Link href="/projects/" className="text-xs text-muted hover:text-fg">Ver todos</Link>}>
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+      {projects?.length === 0 && (
+        <Link href="/projects/" className="text-sm text-rec hover:underline">Criar o primeiro projeto</Link>
+      )}
+      <ul className="space-y-2">
+        {projects?.slice(0, 5).map((p) => (
+          <li key={p.id}>
+            <Link href={`/project/?id=${p.id}`} className="flex items-center gap-2 text-sm hover:text-rec">
+              <span className="min-w-0 flex-1 truncate">{p.name}</span>
+              <span className="text-xs text-muted">{formatDate(p.updated_at)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 const SERVICE_LABEL: Record<string, string> = {
   ollama: "Ollama (LLM)",
@@ -17,6 +45,7 @@ export default function Dashboard() {
   const [services, setServices] = useState<ServiceStatus[] | null>(null);
 
   const [tick, setTick] = useState(0);
+  const [jobsKey, setJobsKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -73,10 +102,14 @@ export default function Dashboard() {
 
         <HardwareCard hw={hw} />
         <EnginesCard onDone={refresh} />
-        <LlmCard ollamaOnline={services?.find((s) => s.name === "ollama")?.status === "online"} />
+        <LlmCard
+          ollamaOnline={services?.find((s) => s.name === "ollama")?.status === "online"}
+          onDone={() => setJobsKey((k) => k + 1)}
+        />
 
-        <Card title="Projetos recentes" className="lg:col-span-3">
-          <p className="text-sm text-muted">Gerenciamento de projetos chega na Fase 2.</p>
+        <RecentProjects />
+        <Card title="Atividade recente" className="lg:col-span-2">
+          <JobList limit={8} refreshKey={jobsKey} />
         </Card>
       </div>
     </div>
@@ -142,7 +175,7 @@ function EnginesCard({ onDone }: { onDone: () => void }) {
   );
 }
 
-function LlmCard({ ollamaOnline }: { ollamaOnline: boolean }) {
+function LlmCard({ ollamaOnline, onDone }: { ollamaOnline: boolean; onDone: () => void }) {
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState("");
   const [prompt, setPrompt] = useState("Escreva uma frase de abertura para um vídeo sobre o Império Romano.");
@@ -173,6 +206,7 @@ function LlmCard({ ollamaOnline }: { ollamaOnline: boolean }) {
       setOut({ text: e instanceof Error ? e.message : String(e), ok: false });
     } finally {
       setBusy(false);
+      onDone(); // sucesso ou falha, a tarefa entrou no histórico
     }
   }
 

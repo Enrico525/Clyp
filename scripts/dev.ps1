@@ -1,10 +1,13 @@
-﻿# Modo desenvolvimento: Next.js com hot reload + app Electron (que sobe o backend e os motores).
+﻿# Desenvolvimento em localhost: backend (:8000, auto-reload) + interface Next.js (:3000).
+# Abra http://localhost:3000 no navegador. Ctrl+C encerra os dois.
 $root = Split-Path $PSScriptRoot -Parent
-$next = Start-Process npm -ArgumentList "run", "dev" -WorkingDirectory "$root\frontend" -PassThru -WindowStyle Minimized
+$backend = Start-Process "$root\backend\.venv\Scripts\python.exe" `
+    -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--reload", "--reload-dir", "app" `
+    -WorkingDirectory "$root\backend" -PassThru -NoNewWindow
 try {
-    while (-not (Test-NetConnection 127.0.0.1 -Port 3000 -InformationLevel Quiet -WarningAction SilentlyContinue)) { Start-Sleep 1 }
-    $env:CLYP_DEV_URL = "http://localhost:3000"
-    & "$root\desktop\node_modules\electron\dist\electron.exe" "$root\desktop"
+    Push-Location "$root\frontend"
+    npm run dev -- --port 3000
 } finally {
-    taskkill /pid $next.Id /T /F | Out-Null
+    Pop-Location
+    taskkill /pid $backend.Id /T /F | Out-Null
 }

@@ -90,8 +90,8 @@ cd ..\desktop;  npm install
 # configuração
 copy backend\.env.example backend\.env    # preencha Supabase quando tiver
 
-# rodar (Next.js com hot reload + Electron + backend)
-.\scripts\dev.ps1
+# rodar em localhost: backend :8000 (auto-reload) + interface :3000 (hot reload)
+.\scripts\dev.ps1        # depois abra http://localhost:3000
 
 # verificar serviços (GPU, FFmpeg, Docker, Ollama, ComfyUI)
 .\scripts\check-services.ps1
