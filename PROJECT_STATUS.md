@@ -4,7 +4,22 @@
 
 ## Fase atual
 
-**Fase 2 (Gerenciamento) implementada e testada em localhost** (2026-12-01). Fase 1 validada neste PC; perfil `cpu` no outro PC ainda não testado. Executável só no final.
+**Fase 3 (Inteligência artificial) implementada e testada em localhost** (2026-12-01). Fases 1 e 2 validadas neste PC; perfil `cpu` no outro PC ainda não testado. Executável só no final.
+
+## Funcionalidades implementadas (Fase 3)
+
+| Item | Testado? |
+|---|---|
+| Camada AI Provider com contratos `LLMProvider`, `STTProvider`, `TTSProvider`, `ImageProvider` e registro único | ✅ |
+| Speaches no Docker (perfis `gpu`/`cpu`, porta 8001): Whisper + Kokoro + Piper | ✅ perfil `gpu` |
+| Modelos de voz: `deepdml/faster-whisper-large-v3-turbo-ct2`, `speaches-ai/Kokoro-82M-v1.0-ONNX` (vozes pt-BR `pf_dora`, `pm_alex`, `pm_santa`), `speaches-ai/piper-pt_BR-faber-medium` | ✅ instalados (2,0 GB) |
+| Narração: texto → WAV em `audio/`, vira tarefa `tts` | ✅ pela interface, `pf_dora`, 4,6 s |
+| Transcrição: vídeo/áudio → FFmpeg (WAV 16 kHz) → Whisper → `.srt`, `.vtt`, `.txt` em `generated/` | ✅ ida e volta com a própria narração, 4,9 s; texto correto exceto "Clip" e "coda" |
+| ComfyUI no Docker (só perfil `gpu`, porta 8188) + workflow txt2img SDXL (`sd_xl_base_1.0`, 6,9 GB) | ✅ imagem 768×1344 (projeto 9:16) gerada pela interface em 43,5 s (primeira vez, inclui carregar o modelo) |
+| Antes de gerar imagem, descarrega o LLM do Ollama e libera o ComfyUI depois (12 GB de VRAM) | ✅ VRAM volta ao normal após a geração |
+| Preview autenticado de imagem/áudio/vídeo na página do projeto | ✅ imagem e áudio; vídeo não testado |
+| Tela de Configurações: endereços dos motores, pasta de armazenamento e modelos padrão (lista o que está instalado em cada motor) | ✅ salvar/reverter testado; grava `%USERPROFILE%\Clyp\machine.json` |
+| Testes: SRT/VTT, bloqueio de caminho em arquivos, montagem do workflow | ✅ `pytest` 8/8 |
 
 ## Funcionalidades implementadas (Fase 2)
 
@@ -41,7 +56,7 @@
 
 - [x] Fase 1 — Fundação (falta validar perfil `cpu` no outro PC)
 - [x] Fase 2 — Gerenciamento
-- [ ] Fase 3 — Inteligência artificial
+- [x] Fase 3 — Inteligência artificial (provedores externos Claude/OpenAI ficaram para quando forem necessários)
 - [ ] Fase 4 — Produção audiovisual
 - [ ] Fase 5 — Editor profissional
 
@@ -98,6 +113,11 @@ Fora do alcance: HunyuanVideo, Wan 14B sem quantização pesada, LLMs > 14B.
 7. **Escopo:** o README anterior (ClipForge — cortes de vídeos longos) foi substituído pelo escopo completo do Clyp; cortes verticais viram um modo dentro de "edição de vídeo existente".
 
 ## Problemas conhecidos
+
+- Imagens `speaches:latest-*` não têm tag versionada nos docs; fixar o digest quando estabilizar.
+- A lista de vozes vem do registro do Speaches (lenta, alguns segundos) e é a do modelo TTS salvo; ao trocar de modelo, salve para a lista atualizar.
+- ComfyUI usa polling de `/history` (1 s); progresso por etapa fica para a Fase 4 (WebSocket).
+- Provedores externos (Claude, OpenAI) ainda não implementados; o registro de provedores já aceita adicioná-los.
 
 - **Relógio deste PC está ~40 s atrasado.** O backend tolera até 2 min; sincronize em Configurações > Hora > "Sincronizar agora".
 - O link de confirmação de email volta para `localhost:3000`; no executável final isso precisa apontar para uma página que funcione sem o servidor de dev.

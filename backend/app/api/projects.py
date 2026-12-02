@@ -4,6 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.core.auth import User, current_user
@@ -64,6 +65,12 @@ async def delete_project(project_id: UUID, user: User = Depends(current_user)):
 async def list_files(project_id: UUID, user: User = Depends(current_user)):
     await get_one(user, "projects", str(project_id))
     return files.list_files(str(project_id))
+
+
+@router.get("/{project_id}/files/{folder}/{name}")
+async def download_file(project_id: UUID, folder: str, name: str, user: User = Depends(current_user)):
+    await get_one(user, "projects", str(project_id))
+    return FileResponse(files.resolve(str(project_id), folder, name))
 
 
 @router.post("/{project_id}/files", response_model=files.FileInfo, status_code=201)

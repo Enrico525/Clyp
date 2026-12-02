@@ -1,8 +1,8 @@
 # Motores de IA do Clyp. O app escolhe o perfil sozinho:
 #   gpu -> PC com NVIDIA >= 12 GB      cpu -> PC sem NVIDIA
 # Por padrão só escuta em 127.0.0.1. Para servir outro PC da rede: CLYP_ENGINE_BIND=0.0.0.0
-# (o Ollama não tem autenticação; libere só em rede confiável).
-# ComfyUI entra na Fase 3.
+# (os motores não têm autenticação; libere só em rede confiável).
+# Modelos ficam em volumes Docker: pastas do Windows montadas no WSL são lentas demais.
 
 x-ollama: &ollama
   image: ollama/ollama:0.40.19 # validada com RTX 3060 em 2026-12-01
@@ -14,11 +14,25 @@ x-ollama: &ollama
   environment:
     - OLLAMA_KEEP_ALIVE=5m
 
+# Speaches: Whisper (transcrição) + Kokoro/Piper (TTS), API compatível com OpenAI.
+# shortcut: tag latest-* (o projeto não publica tags versionadas nos docs); fixar o digest quando estabilizar.
+x-speech: &speech
+  restart: unless-stopped
+  ports:
+    - "${CLYP_ENGINE_BIND:-127.0.0.1}:8001:8000" # 8000 é o backend do Clyp
+  volumes:
+    - speech-models:/home/ubuntu/.cache/huggingface/hub
+  environment:
+    - ENABLE_UI=false
+    - LOG_LEVEL=info
+    - STT_MODEL_TTL=120 # libera a VRAM 2 min depois do uso
+    - TTS_MODEL_TTL=120
+
 services:
   ollama-gpu:
     <<: *ollama
     profiles: [gpu]
-    deploy:
+    deploy: &gpu
       resources:
         reservations:
           devices:
@@ -30,6 +44,40 @@ services:
     <<: *ollama
     profiles: [cpu]
 
+  speech-gpu:
+    <<: *speech
+    image: ghcr.io/speaches-ai/speaches:latest-cuda
+    profiles: [gpu]
+    deploy: *gpu
+
+  speech-cpu:
+    <<: *speech
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    profiles: [cpu]
+
+  # ComfyUI só no perfil gpu: sem NVIDIA, imagem/vídeo vem de um PC da rede ou de API.
+  comfyui:
+    image: yanwk/comfyui-boot:cu130-slim-v2
+    profiles: [gpu]
+    restart: unless-stopped
+    ports:
+      - "${CLYP_ENGINE_BIND:-127.0.0.1}:8188:8188"
+    volumes:
+      - comfyui-models:/root/ComfyUI/models
+      - comfyui-output:/root/ComfyUI/output
+      - comfyui-input:/root/ComfyUI/input
+    environment:
+      - CLI_ARGS=--fast
+    deploy: *gpu
+
 volumes:
   ollama-models:
     name: clyp-ollama-models
+  speech-models:
+    name: clyp-speech-models
+  comfyui-models:
+    name: clyp-comfyui-models
+  comfyui-output:
+    name: clyp-comfyui-output
+  comfyui-input:
+    name: clyp-comfyui-input

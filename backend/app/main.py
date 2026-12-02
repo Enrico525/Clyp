@@ -7,8 +7,10 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from app.api import ai as ai_api
 from app.api import jobs as jobs_api
 from app.api import projects as projects_api
+from app.api import settings as settings_api
 from app.core.auth import User, current_user
 from app.core.config import ensure_storage, settings
 from app.core.logging import setup_logging
@@ -31,6 +33,8 @@ app = FastAPI(title="Clyp API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
 app.include_router(projects_api.router)
 app.include_router(jobs_api.router)
+app.include_router(ai_api.router)
+app.include_router(settings_api.router)
 
 
 @app.get("/api/health")

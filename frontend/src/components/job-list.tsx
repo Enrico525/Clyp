@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import { api, type Job } from "@/lib/api";
 import { duration, formatDate, JobStatus } from "./ui";
 
-const KIND_LABEL: Record<string, string> = { llm: "Geração de texto (LLM)" };
+const KIND_LABEL: Record<string, string> = {
+  llm: "Geração de texto (LLM)",
+  transcribe: "Transcrição e legendas",
+  tts: "Narração (TTS)",
+  image: "Imagem (ComfyUI)",
+};
 
 export function JobList({ projectId, limit = 10, refreshKey = 0 }: { projectId?: string; limit?: number; refreshKey?: number }) {
   const [jobs, setJobs] = useState<Job[] | null>(null);

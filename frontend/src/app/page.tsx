@@ -34,6 +34,7 @@ function RecentProjects() {
 
 const SERVICE_LABEL: Record<string, string> = {
   ollama: "Ollama (LLM)",
+  speech: "Speaches (Whisper + TTS)",
   comfyui: "ComfyUI (imagem/vídeo)",
   ffmpeg: "FFmpeg (render)",
   supabase: "Supabase (conta/dados)",

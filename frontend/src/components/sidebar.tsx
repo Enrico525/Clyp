@@ -11,7 +11,7 @@ const NAV: { label: string; href?: string; phase?: number }[] = [
   { label: "Projetos", href: "/projects/" },
   { label: "Criar vídeo", phase: 4 },
   { label: "Editor", phase: 5 },
-  { label: "Configurações", phase: 3 },
+  { label: "Configurações", href: "/settings/" },
 ];
 
 export function Sidebar() {

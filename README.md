@@ -90,6 +90,15 @@ cd ..\desktop;  npm install
 # configuração
 copy backend\.env.example backend\.env    # preencha Supabase quando tiver
 
+# motores de IA (Ollama :11434, Speaches :8001, ComfyUI :8188)
+docker compose -p clyp --profile gpu up -d     # ou --profile cpu no PC sem NVIDIA
+
+# modelos (uma vez; tamanhos aproximados)
+docker exec clyp-ollama-gpu-1 ollama pull qwen3:8b                                        # 5,2 GB
+curl -X POST http://127.0.0.1:8001/v1/models/deepdml/faster-whisper-large-v3-turbo-ct2   # 1,6 GB
+curl -X POST http://127.0.0.1:8001/v1/models/speaches-ai/Kokoro-82M-v1.0-ONNX            # 0,3 GB
+docker exec clyp-comfyui-1 sh -c "cd /root/ComfyUI/models/checkpoints && curl -fLO https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors"  # 6,9 GB
+
 # rodar em localhost: backend :8000 (auto-reload) + interface :3000 (hot reload)
 .\scripts\dev.ps1        # depois abra http://localhost:3000
 
@@ -112,6 +121,10 @@ cd backend; uv run pytest
 | `GET /api/system/services` | testa Ollama, ComfyUI, FFmpeg e Supabase de verdade |
 | `POST /api/engines/up` · `down` · `GET status` | `docker compose` dos motores |
 | `GET /api/llm/models` · `POST /api/llm/generate` | lista modelos e gera texto via AI Provider |
+| `GET/POST/PATCH/DELETE /api/projects[/{id}]` · `/files` | projetos e arquivos locais (login obrigatório) |
+| `POST /api/projects/{id}/ai/transcribe` · `speech` · `image` | legendas (Whisper), narração (TTS) e imagem (ComfyUI) |
+| `GET/PATCH /api/settings` · `GET /api/settings/models` | configurações desta máquina e modelos instalados |
+| `GET /api/jobs` | histórico de tarefas |
 
 ## Roadmap
 

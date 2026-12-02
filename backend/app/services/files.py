@@ -22,6 +22,7 @@ CHUNK = 1024 * 1024
 
 class FileInfo(BaseModel):
     name: str
+    folder: str
     kind: str
     size: int
     modified: datetime
@@ -88,17 +89,39 @@ async def save_upload(project_id: str, upload: UploadFile) -> FileInfo:
 
 
 def list_files(project_id: str) -> list[FileInfo]:
-    folder = project_dir(project_id) / "uploads"
-    if not folder.is_dir():
-        return []
-    files = [_info(p) for p in folder.iterdir() if p.is_file() and not p.name.endswith(".part")]
+    files = []
+    for sub in ("uploads", "generated", "audio"):
+        folder = project_dir(project_id) / sub
+        if folder.is_dir():
+            files += [_info(p) for p in folder.iterdir() if p.is_file() and not p.name.endswith((".part", ".tmp"))]
     return sorted(files, key=lambda f: f.modified, reverse=True)
+
+
+def save_bytes(project_id: str, folder: str, name: str, data: bytes) -> FileInfo:
+    assert folder in PROJECT_SUBDIRS
+    dest = _unique(create_project_dir(project_id) / folder / safe_name(name))
+    tmp = dest.with_name(dest.name + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(dest)
+    return _info(dest)
+
+
+def resolve(project_id: str, folder: str, name: str) -> Path:
+    """Caminho de um arquivo do projeto, recusando qualquer coisa fora da pasta dele."""
+    if folder not in PROJECT_SUBDIRS:
+        raise HTTPException(404, "Pasta inválida")
+    root = (project_dir(project_id) / folder).resolve()
+    path = (root / safe_name(name)).resolve()
+    if path.parent != root or not path.is_file():
+        raise HTTPException(404, "Arquivo não encontrado")
+    return path
 
 
 def _info(p: Path) -> FileInfo:
     st = p.stat()
     return FileInfo(
         name=p.name,
+        folder=p.parent.name,
         kind=kind_of(p.name) or "other",
         size=st.st_size,
         modified=datetime.fromtimestamp(st.st_mtime, UTC),

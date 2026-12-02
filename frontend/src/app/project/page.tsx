@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { api, type FileInfo, type Project } from "@/lib/api";
+import { ImageTool, NarrationTool, Preview, TranscribeButton } from "@/components/ai-tools";
 import { JobList } from "@/components/job-list";
 import { Badge, Button, Card, formatBytes, formatDate } from "@/components/ui";
 
@@ -20,6 +21,8 @@ function ProjectDetail() {
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const bump = () => setRefresh((r) => r + 1);
 
   useEffect(() => {
     api<Project>(`/api/projects/${encodeURIComponent(id)}`).then(setProject, (e) => setError(e.message));
@@ -54,25 +57,31 @@ function ProjectDetail() {
         <Button variant="ghost" onClick={remove} className="text-bad">Excluir projeto</Button>
       </header>
       <div className="grid gap-4">
-        <Files projectId={project.id} />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <NarrationTool projectId={project.id} onDone={bump} />
+          <ImageTool projectId={project.id} onDone={bump} />
+        </div>
+        <Files projectId={project.id} refreshKey={refresh} onChanged={bump} />
         <Card title="Histórico de tarefas">
-          <JobList projectId={project.id} limit={50} />
+          <JobList projectId={project.id} limit={50} refreshKey={refresh} />
         </Card>
       </div>
     </div>
   );
 }
 
-function Files({ projectId }: { projectId: string }) {
+const FOLDER_LABEL: Record<string, string> = { uploads: "enviado", generated: "gerado", audio: "áudio" };
+
+function Files({ projectId, refreshKey, onChanged }: { projectId: string; refreshKey: number; onChanged: () => void }) {
   const [files, setFiles] = useState<FileInfo[] | null>(null);
   const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tick, setTick] = useState(0);
+  const [open, setOpen] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     api<FileInfo[]>(`/api/projects/${projectId}/files`).then(setFiles, (e) => setStatus({ text: e.message, ok: false }));
-  }, [projectId, tick]);
+  }, [projectId, refreshKey]);
 
   async function upload(list: FileList | null) {
     if (!list?.length) return;
@@ -91,7 +100,7 @@ function Files({ projectId }: { projectId: string }) {
     setBusy(false);
     setStatus(failed.length ? { text: failed.join("\n"), ok: false } : { text: `${list.length} arquivo(s) enviado(s).`, ok: true });
     if (input.current) input.current.value = "";
-    setTick((t) => t + 1);
+    onChanged();
   }
 
   return (
@@ -112,14 +121,23 @@ function Files({ projectId }: { projectId: string }) {
       {!files && <p className="text-sm text-muted">Carregando…</p>}
       {files?.length === 0 && <p className="text-sm text-muted">Nenhum arquivo. Envie vídeos, áudios, imagens ou legendas.</p>}
       <ul className="divide-y divide-line">
-        {files?.map((f) => (
-          <li key={f.name} className="flex items-center gap-3 py-2 text-sm">
-            <Badge>{f.kind}</Badge>
-            <span className="min-w-0 flex-1 truncate">{f.name}</span>
-            <span className="font-mono text-xs text-muted">{formatBytes(f.size)}</span>
-            <span className="w-32 text-right text-xs text-muted">{formatDate(f.modified)}</span>
-          </li>
-        ))}
+        {files?.map((f) => {
+          const key = `${f.folder}/${f.name}`;
+          return (
+            <li key={key} className="py-2 text-sm">
+              <div className="flex items-center gap-3">
+                <Badge>{f.kind}</Badge>
+                <button onClick={() => setOpen(open === key ? null : key)} aria-expanded={open === key}
+                  className="min-w-0 flex-1 truncate text-left hover:text-rec">{f.name}</button>
+                {(f.kind === "video" || f.kind === "audio") && <TranscribeButton projectId={projectId} file={f} onDone={onChanged} />}
+                <span className="w-14 text-xs text-muted">{FOLDER_LABEL[f.folder] ?? f.folder}</span>
+                <span className="w-16 text-right font-mono text-xs text-muted">{formatBytes(f.size)}</span>
+                <span className="w-32 text-right text-xs text-muted">{formatDate(f.modified)}</span>
+              </div>
+              {open === key && <div className="mt-2"><Preview projectId={projectId} file={f} /></div>}
+            </li>
+          );
+        })}
       </ul>
     </Card>
   );

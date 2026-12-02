@@ -24,6 +24,20 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return (res.status === 204 ? undefined : res.json()) as Promise<T>;
 }
 
+/** Baixa um arquivo autenticado e devolve um object URL para <img>/<audio>/<video> (que não mandam Bearer). */
+export async function apiBlobUrl(path: string): Promise<string> {
+  const { supabase } = await import("./supabase");
+  const { data } = await (await supabase()).auth.getSession();
+  const res = await fetch(`${apiBase()}${path}`, {
+    headers: data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {},
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return URL.createObjectURL(await res.blob());
+}
+
+export const fileUrl = (projectId: string, f: { folder: string; name: string }) =>
+  `/api/projects/${projectId}/files/${f.folder}/${encodeURIComponent(f.name)}`;
+
 export type Project = {
   id: string;
   name: string;
@@ -33,7 +47,7 @@ export type Project = {
   updated_at: string;
 };
 
-export type FileInfo = { name: string; kind: string; size: number; modified: string };
+export type FileInfo = { name: string; folder: string; kind: string; size: number; modified: string };
 
 export type Job = {
   id: string;
