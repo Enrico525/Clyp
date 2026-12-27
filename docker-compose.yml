@@ -55,6 +55,27 @@ services:
     image: ghcr.io/speaches-ai/speaches:latest-cpu
     profiles: [cpu]
 
+  # VoiceStudio (OmniVoice): voz mais natural e clonagem. Modelo padrão é NÃO COMERCIAL (CC-BY-NC):
+  # a licença precisa ser aceita pelo usuário no Model Catalogue (http://localhost:3900) em cada máquina.
+  # A chave vem do backend do Clyp (gerada em %USERPROFILE%\Clyp\.env).
+  voicestudio-gpu: &voicestudio
+    image: ghcr.io/debpalash/voicestudio:stable
+    profiles: [gpu]
+    restart: unless-stopped
+    ports:
+      - "${CLYP_ENGINE_BIND:-127.0.0.1}:3900:3900"
+    volumes:
+      - voicestudio-data:/app/omnivoice_data # modelos baixados
+      - voicestudio-state:/root/.omnivoice # banco: licenças aceitas, perfis de voz (clones), preferências
+    environment:
+      - OMNIVOICE_API_KEY=${CLYP_VOICESTUDIO_KEY:?defina CLYP_VOICESTUDIO_KEY}
+    deploy: *gpu
+
+  voicestudio-cpu:
+    <<: *voicestudio
+    profiles: [cpu]
+    deploy: {}
+
   # ComfyUI só no perfil gpu: sem NVIDIA, imagem/vídeo vem de um PC da rede ou de API.
   comfyui:
     image: yanwk/comfyui-boot:cu130-slim-v2
@@ -75,6 +96,10 @@ volumes:
     name: clyp-ollama-models
   speech-models:
     name: clyp-speech-models
+  voicestudio-data:
+    name: clyp-voicestudio-data
+  voicestudio-state:
+    name: clyp-voicestudio-state
   comfyui-models:
     name: clyp-comfyui-models
   comfyui-output:
